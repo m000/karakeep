@@ -155,8 +155,8 @@ WORKDIR /app
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
-ENV PORT 3000
-ENV HOSTNAME "0.0.0.0"
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 EXPOSE 3000
 
 ######################
@@ -257,7 +257,7 @@ RUN case ${TARGETARCH} in \
 # Copy the s6-overlay config
 COPY --link --chmod=755 ./docker/root/etc/s6-overlay /etc/s6-overlay
 
-ENV NODE_ENV production
+ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXTAUTH_URL_INTERNAL=http://localhost:${PORT}
 # Cap glibc malloc arenas so libuv, better-sqlite3, and libvips threads don't
