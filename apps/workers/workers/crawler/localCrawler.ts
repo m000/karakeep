@@ -381,6 +381,7 @@ export const crawlPage = traced(
       // A UTC browser behind a proxy that geolocates elsewhere is a
       // strong bot signal; this should match the proxy's location.
       timezoneId: serverConfig.crawler.browserTimezone,
+      colorScheme: serverConfig.crawler.colorScheme,
       proxy: proxyConfig,
       serviceWorkers: "block",
     });
@@ -548,6 +549,7 @@ async function renderPrecrawledArchiveScreenshot(
   try {
     context = await browser.newContext({
       viewport: { width: 1440, height: 900 },
+      colorScheme: serverConfig.crawler.colorScheme,
       javaScriptEnabled: false,
       serviceWorkers: "block",
       offline: true,
