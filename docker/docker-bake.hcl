@@ -1,5 +1,5 @@
 # Builds all the images for a single architecture in one BuildKit session so
-# that the stages they share (deps install, app builds, monolith, ...) are only
+# that the stages they share (deps install, app builds, ...) are only
 # built once.
 #
 # Usage: ARCH=amd64 docker buildx bake -f docker/docker-bake.hcl --push

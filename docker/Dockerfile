@@ -6,20 +6,6 @@
 # build. Pass --build-arg NODE_VERSION=<x.y.z> to pin an exact release.
 ARG NODE_VERSION=24
 
-################# Monolith Builder ##############
-FROM rust:1-bookworm AS monolith_builder
-
-# Pinned so that a new (or hijacked) crates.io release doesn't silently end up
-# in the image. Bump deliberately: https://crates.io/crates/monolith
-ARG MONOLITH_VERSION=2.11.7
-
-RUN apt-get update \
-    && apt-get install --no-install-recommends -y \
-        libssl-dev \
-        pkg-config \
-    && rm -rf /var/lib/apt/lists/* \
-    && cargo install monolith --version "${MONOLITH_VERSION}" --locked
-
 ################# Base Builder ##############
 FROM node:${NODE_VERSION}-slim AS base
 
@@ -231,6 +217,22 @@ RUN chown node:node /run
 # changes to the worker. Fixes karakeep-app/karakeep#2758.
 RUN echo "--js-runtimes node" > /etc/yt-dlp.conf
 
+# The prebuilt release binary rather than a cargo build, which needs the rust
+# image and takes a long time on modest hardware. Pinned and checksum-verified
+# like yt-dlp below. Bump deliberately: https://github.com/Y2Z/monolith/releases
+# lists the sha256 digest of each asset; verify it against the downloaded file.
+ARG MONOLITH_VERSION=2.11.7
+ARG MONOLITH_LINUX_X86_64_SHA256=fda159d2ae1f8a48ac7f5b96f25e1c01c4642e370a6d0e2f25c4dc5f4fbf00f6
+ARG MONOLITH_LINUX_AARCH64_SHA256=fb6f541ca62e990491c109c249349c33efd4e977350ccca36509aacc1ea57637
+RUN case ${TARGETARCH} in \
+        "amd64")  MONOLITH_ARCH=x86_64;  MONOLITH_SHA256=${MONOLITH_LINUX_X86_64_SHA256} ;; \
+        "arm64")  MONOLITH_ARCH=aarch64; MONOLITH_SHA256=${MONOLITH_LINUX_AARCH64_SHA256} ;; \
+        *) echo "Unsupported arch: ${TARGETARCH}" && exit 1 ;; \
+    esac \
+    && curl -fsSL https://github.com/Y2Z/monolith/releases/download/v${MONOLITH_VERSION}/monolith-cli-linux-${MONOLITH_ARCH} -o /usr/local/bin/monolith \
+    && echo "${MONOLITH_SHA256}  /usr/local/bin/monolith" | sha256sum -c - \
+    && chmod +x /usr/local/bin/monolith
+
 # Pinned and checksum-verified rather than taken from `releases/latest`, so the
 # image doesn't run whatever was uploaded last. yt-dlp has to keep up with site
 # changes, so bump this before cutting a release. The checksums come from the
@@ -251,7 +253,6 @@ RUN case ${TARGETARCH} in \
 # BuildKit reuses each one (and registries dedupe its blob) as long as its own
 # content is unchanged: a web-only change doesn't recreate the workers layers,
 # and a yt-dlp bump doesn't recreate any of them.
-COPY --link --from=monolith_builder /usr/local/cargo/bin/monolith /usr/local/bin/monolith
 
 # Copy the s6-overlay config
 COPY --link --chmod=755 ./docker/root/etc/s6-overlay /etc/s6-overlay
