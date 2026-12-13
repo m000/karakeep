@@ -28,6 +28,26 @@ describe("isValidMetadataValue", () => {
     );
     expect(isValidMetadataValue("Jane Doe", { propName: "author" })).toBe(true);
   });
+
+  it("rejects placeholder, tracking-pixel and favicon images", () => {
+    for (const bad of [
+      "https://s0.wp.com/i/blank.jpg",
+      "https://example.com/img/spacer.gif",
+      "https://example.com/blank.png?v=2",
+      "https://example.com/pixel.webp",
+      "https://example.com/track/1x1.jpeg",
+      "https://example.com/favicon.ico",
+    ]) {
+      expect(isValidMetadataValue(bad, { propName: "image" })).toBe(false);
+    }
+    for (const good of [
+      "https://example.com/uploads/2021/02/cover.jpg",
+      "https://example.com/blank-canvas-painting.jpg",
+      "https://example.com/pixel-art.png",
+    ]) {
+      expect(isValidMetadataValue(good, { propName: "image" })).toBe(true);
+    }
+  });
 });
 
 describe("parseIsoDateValue", () => {
